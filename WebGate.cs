@@ -84,7 +84,7 @@ internal sealed class WebGate : IDisposable {
                     (!connect && target.Scheme != "http") || target.UserInfo.Length != 0 ||
                     !Matches(target.IdnHost) || (connect && target.Port != 443) ||
                     (!connect && target.Port != 80)) {
-                    await Reply(stream, "403 Forbidden", "text/plain", "RbxGuard").ConfigureAwait(false);
+                    await Reply(stream, "403 Forbidden", "text/plain", "BloxTunLatch").ConfigureAwait(false);
                     return;
                 }
 
@@ -97,13 +97,13 @@ internal sealed class WebGate : IDisposable {
                 if (index == 0) {
                     var blocked = Blocked;
                     if (blocked != null && !lines.Contains(probeHeader, StringComparer.OrdinalIgnoreCase)) blocked();
-                    await Reply(stream, "403 Forbidden", "text/plain; charset=utf-8", "RbxGuard: включите VPN в режиме TUN.").ConfigureAwait(false);
+                    await Reply(stream, "403 Forbidden", "text/plain; charset=utf-8", "BloxTunLatch: включите VPN в режиме TUN.").ConfigureAwait(false);
                     return;
                 }
 
                 using (TcpClient remote = await Connect(target.IdnHost.TrimEnd('.'), target.Port, index, handshake.Token).ConfigureAwait(false)) {
                     if (remote == null) {
-                        await Reply(stream, "502 Bad Gateway", "text/plain", "RbxGuard: TUN route unavailable.").ConfigureAwait(false);
+                        await Reply(stream, "502 Bad Gateway", "text/plain", "BloxTunLatch: TUN route unavailable.").ConfigureAwait(false);
                         return;
                     }
                     lock (sync) { if (disposed || tunnel != index) return; }

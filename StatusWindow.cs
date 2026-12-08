@@ -10,7 +10,7 @@ internal sealed class StatusWindow : Form {
     private static readonly Color Muted = Color.FromArgb(73, 91, 115);
     private static readonly Color Brand = Color.FromArgb(27, 74, 145);
     private readonly Label heading = Copy("Проверяю подключение…", Ink, 15, true);
-    private readonly Label detail = Copy("RbxGuard запускает защиту Windows.", Muted, 10, false);
+    private readonly Label detail = Copy("BloxTunLatch запускает защиту Windows.", Muted, 10, false);
     private readonly Label lastBlock = Copy("", Color.FromArgb(145, 43, 62), 10, true);
     private readonly Label report = Copy("Тест проверит значок, настройки Windows и запрос к Roblox.", Muted, 10, false);
     private readonly Label vpnHint = Copy("Открой VPN и подключись в режиме TUN.", Muted, 10, false);
@@ -25,7 +25,7 @@ internal sealed class StatusWindow : Form {
     internal Action HideRequested;
 
     internal StatusWindow() {
-        Text = "RbxGuard";
+        Text = "BloxTunLatch";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -39,7 +39,7 @@ internal sealed class StatusWindow : Form {
         content.Dock = DockStyle.Fill;
         var title = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 16) };
         title.Controls.Add(shield);
-        var name = Copy("RbxGuard", Ink, 23, true);
+        var name = Copy("BloxTunLatch", Ink, 23, true);
         name.Margin = new Padding(0, 3, 0, 0);
         title.Controls.Add(name);
         content.Controls.Add(title);
@@ -99,7 +99,7 @@ internal sealed class StatusWindow : Form {
             try { Process.Start("ms-settings:taskbar"); }
             catch (Exception error) { SetReport(error.Message); }
         };
-        hint.SetToolTip(settings, "Открой «Другие значки в системном трее» и включи RbxGuard.");
+        hint.SetToolTip(settings, "Открой «Другие значки в системном трее» и включи BloxTunLatch.");
         content.Controls.Add(settings);
         Controls.Add(content);
     }
@@ -139,7 +139,7 @@ internal sealed class StatusWindow : Form {
 
     internal void UpdateStatus(string message, int state, bool offerVpn, Icon icon) {
         heading.Text = state == 2 ? "Защита активна" : state == 1 ?
-            (offerVpn ? "Roblox заблокирован" : "Проверь статус защиты") : "RbxGuard";
+            (offerVpn ? "Roblox заблокирован" : "Проверь статус защиты") : "BloxTunLatch";
         detail.Text = message;
         vpnBlock.Visible = offerVpn;
         Image old = shield.Image;
