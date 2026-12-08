@@ -28,7 +28,7 @@ internal static class Program {
                     }
                     Thread.Sleep(100);
                 }
-                MessageBox.Show("BloxTunLatch ещё запускается. Открой его повторно через несколько секунд.", "BloxTunLatch");
+                MessageBox.Show("BloxTUNGuard ещё запускается. Открой его повторно через несколько секунд.", "BloxTUNGuard");
                 return 1;
             }
             try {
@@ -38,7 +38,7 @@ internal static class Program {
                 using (var tray = new GuardTray(signal)) Application.Run(tray);
                 return 0;
             } catch (Exception error) {
-                MessageBox.Show(error.Message, "BloxTunLatch", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(error.Message, "BloxTUNGuard", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             } finally { mutex.ReleaseMutex(); }
         }
@@ -110,7 +110,7 @@ internal sealed class GuardTray : ApplicationContext {
         var diagnostics = new ToolStripMenuItem("Проверить защиту");
         diagnostics.Click += delegate { window.ShowStatus(); RequestTest(); };
         menu.Items.AddRange(new ToolStripItem[] { status, new ToolStripSeparator(), open, toggle, check, diagnostics, exit });
-        tray.Update(paused, "BloxTunLatch · запуск");
+        tray.Update(paused, "BloxTUNGuard · запуск");
         var thread = new Thread(Work) { IsBackground = true, Name = "RbxGuard network monitor" };
         showTimer.Tick += delegate {
             if (showSignal.WaitOne(0)) window.ShowStatus();
@@ -142,7 +142,7 @@ internal sealed class GuardTray : ApplicationContext {
 
     private bool WaitForLegacy(Mutex legacy) {
         if (TakeLock(legacy, 0)) return true;
-        Publish("Останавливаю предыдущую версию BloxTunLatch…", 0);
+        Publish("Останавливаю предыдущую версию BloxTUNGuard…", 0);
         string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RbxGuard");
         try {
             Directory.CreateDirectory(data);
@@ -316,7 +316,7 @@ internal sealed class GuardTray : ApplicationContext {
         dispatch.BeginInvoke((Action)delegate {
             status.Text = message;
             Icon selected = state == 0 ? paused : state == 1 ? blocked : allowed;
-            tray.Update(selected, "BloxTunLatch · " + message);
+            tray.Update(selected, "BloxTUNGuard · " + message);
             if (offerVpn) window.SetClients(VpnClient.Discover());
             window.UpdateStatus(message, state, offerVpn, selected);
             window.SetTestEnabled(enabled && !closing && state != 0 && !testRunning);

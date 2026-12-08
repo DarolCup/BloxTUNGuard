@@ -6,6 +6,6 @@ try {
     $parseErrors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Firewall.ps1'), [ref]$null, [ref]$parseErrors)
     if ($parseErrors) { throw ($parseErrors.Message -join ' | ') }
-    & $csc /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest /resource:Firewall.ps1,RbxGuard.Firewall /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$automation" /out:BloxTunLatch.exe Tray.cs StatusWindow.cs ShellTray.cs Health.cs WebGate.cs SystemProxy.cs PackageSid.cs
-    if ($LASTEXITCODE) { throw 'BloxTunLatch build failed' }
+    & $csc /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest /resource:Firewall.ps1,RbxGuard.Firewall /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$automation" /out:BloxTUNGuard.exe Tray.cs StatusWindow.cs ShellTray.cs Health.cs WebGate.cs SystemProxy.cs PackageSid.cs
+    if ($LASTEXITCODE) { throw 'BloxTUNGuard build failed' }
 } finally { Pop-Location }

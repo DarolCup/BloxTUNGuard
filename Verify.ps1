@@ -1,4 +1,4 @@
-﻿param([string]$Executable = (Join-Path $PSScriptRoot 'BloxTunLatch.exe'))
+﻿param([string]$Executable = (Join-Path $PSScriptRoot 'BloxTUNGuard.exe'))
 $ErrorActionPreference = 'Stop'
 if (!(Test-Path -LiteralPath $Executable -PathType Leaf)) { throw 'Expected one executable' }
 $check = Start-Process -FilePath $Executable -ArgumentList '--self-test' -Wait -PassThru -WindowStyle Hidden

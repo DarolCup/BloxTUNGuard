@@ -13,7 +13,7 @@ internal sealed class ShellTray : IDisposable {
     private readonly IntPtr window;
     private readonly Guid id = IconId();
     private Icon icon;
-    private string tooltip = "BloxTunLatch";
+    private string tooltip = "BloxTUNGuard";
 
     internal bool Registered { get; private set; }
 
@@ -46,7 +46,7 @@ internal sealed class ShellTray : IDisposable {
         if (!Registered) return;
         NotifyData data = CreateData();
         data.Flags = 0x30;
-        data.InfoTitle = "BloxTunLatch · Roblox заблокирован";
+        data.InfoTitle = "BloxTUNGuard · Roblox заблокирован";
         data.Info = message;
         data.InfoFlags = 0x93;
         Shell_NotifyIcon(1, ref data);

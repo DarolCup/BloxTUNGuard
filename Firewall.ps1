@@ -75,7 +75,7 @@ function Sync-GameRules($programs, $packages, $interfaces, [bool]$connected) {
             $wanted[$id] = $true
             if (!$existing.ContainsKey($id)) {
                 $subject = @{ $kind = $value }
-                New-NetFirewallRule -Name $id -DisplayName 'BloxTunLatch — Roblox' -Group $ruleGroup -Direction Outbound -Action Block -Profile Any @scope @subject | Out-Null
+                New-NetFirewallRule -Name $id -DisplayName 'BloxTUNGuard — Roblox' -Group $ruleGroup -Direction Outbound -Action Block -Profile Any @scope @subject | Out-Null
             }
         }
     }
@@ -88,7 +88,7 @@ function Set-DnsBlock([bool]$blocked) {
     $rules = @(Get-DnsClientNrptRule | Where-Object DisplayName -eq $ruleGroup)
     if ($blocked -and !$rules) {
         $namespaces = @($GuardDomains | ForEach-Object { $_; ".$_" })
-        Add-DnsClientNrptRule -DisplayName $ruleGroup -Namespace $namespaces -NameServers '127.0.0.1' -Comment 'Created by BloxTunLatch'
+        Add-DnsClientNrptRule -DisplayName $ruleGroup -Namespace $namespaces -NameServers '127.0.0.1' -Comment 'Created by BloxTUNGuard'
         Clear-DnsClientCache
     }
     if (!$blocked -and $rules) {
