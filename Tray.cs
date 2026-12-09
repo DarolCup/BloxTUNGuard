@@ -14,12 +14,15 @@ internal static class Program {
     [STAThread]
     private static int Main(string[] args) {
         if (args.Length == 1 && args[0] == "--self-test") return WebGate.SelfTest();
-        if (args.Length != 0) return 1;
+        bool autostart = args.Length == 1 && args[0] == StartupRegistration.Argument;
+        if (args.Length != 0 && !autostart) return 1;
+        if (autostart && !Preferences.StartWithWindows) return 0;
         using (var mutex = new Mutex(false, @"Local\RbxGuard-TrayV3-963bb934")) {
             bool owns;
             try { owns = mutex.WaitOne(0); }
             catch (AbandonedMutexException) { owns = true; }
             if (!owns) {
+                if (autostart) return 0;
                 for (int attempt = 0; attempt < 20; attempt++) {
                     EventWaitHandle signal;
                     if (EventWaitHandle.TryOpenExisting(OpenEventName, out signal)) {
@@ -35,7 +38,7 @@ internal static class Program {
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, OpenEventName))
-                using (var tray = new GuardTray(signal)) Application.Run(tray);
+                using (var tray = new GuardTray(signal, autostart)) Application.Run(tray);
                 return 0;
             } catch (Exception error) {
                 MessageBox.Show(error.Message, "BloxTUNGuard", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -68,12 +71,13 @@ internal sealed class GuardTray : ApplicationContext {
     private bool lastTrayState;
     private bool offeredVpn;
     private bool disposed;
+    private volatile Task startupWork = Task.FromResult(0);
     private long lastWebNotice;
     private long lastGameNotice;
 
     private readonly System.Windows.Forms.Timer showTimer = new System.Windows.Forms.Timer { Interval = 200 };
 
-    internal GuardTray(EventWaitHandle showSignal) {
+    internal GuardTray(EventWaitHandle showSignal, bool autostart) {
         dispatch.Text = "RbxGuard Tray V3";
         dispatch.ClosingRequested = RequestExit;
         IntPtr handle = dispatch.Handle;
@@ -86,6 +90,7 @@ internal sealed class GuardTray : ApplicationContext {
         };
         menu.Closed += delegate { StatusWindow.PostMessage(handle, 0, IntPtr.Zero, IntPtr.Zero); };
         window.TestRequested = RequestTest;
+        window.StartupRequested = delegate(bool requested) { ConfigureStartup(requested, true); };
         web.Blocked += delegate { ShowBlock(false); };
         window.HideRequested = delegate {
             if (!tray.Registered) tray.Register();
@@ -117,8 +122,33 @@ internal sealed class GuardTray : ApplicationContext {
             if (!tray.Registered) tray.Register();
         };
         showTimer.Start();
-        window.ShowStatus();
+        if (autostart) window.SetStartup(true, false, null);
+        else {
+            window.ShowStatus();
+            ConfigureStartup(Preferences.StartWithWindows, false);
+        }
         thread.Start();
+    }
+
+    private void ConfigureStartup(bool requested, bool userChanged) {
+        window.SetStartup(requested, true, null);
+        startupWork = Task.Run(delegate {
+            bool active = !requested && userChanged;
+            string message = null;
+            try {
+                if (userChanged) Preferences.StartWithWindows = requested;
+                active = requested;
+                StartupRegistration.Apply(requested);
+
+            } catch (Exception error) {
+                message = (requested ? "Не удалось включить автозапуск. " :
+                    "Не удалось убрать задание автозапуска из Windows. ") + error.Message;
+            }
+
+            try {
+                dispatch.BeginInvoke((Action)delegate { window.SetStartup(active, false, message); });
+            } catch (InvalidOperationException) { }
+        });
     }
 
     private void RequestExit() {
@@ -137,6 +167,7 @@ internal sealed class GuardTray : ApplicationContext {
                 finally { legacy.ReleaseMutex(); }
             }
         }
+        startupWork.Wait();
         dispatch.BeginInvoke((Action)ExitThread);
     }
 
@@ -164,6 +195,8 @@ internal sealed class GuardTray : ApplicationContext {
     }
 
     private void Monitor() {
+        string modules = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\Modules");
+        Environment.SetEnvironmentVariable("PSModulePath", modules, EnvironmentVariableTarget.Process);
         using (var shell = PowerShell.Create()) {
             bool clean = false;
             bool initialized = false;
@@ -223,7 +256,8 @@ internal sealed class GuardTray : ApplicationContext {
     private static void Initialize(PowerShell shell) {
         using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("RbxGuard.Firewall"))) {
             shell.Commands.Clear();
-            shell.AddScript(reader.ReadToEnd(), false).AddParameter("GuardDomains", WebGate.Domains);
+            shell.AddScript(reader.ReadToEnd(), false).AddParameter("GuardDomains", WebGate.Domains)
+                .AddParameter("SystemModules", Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\Modules"));
             ReadResult(shell);
         }
     }

@@ -1,5 +1,8 @@
-﻿param([string[]]$GuardDomains)
+﻿param([string[]]$GuardDomains, [string]$SystemModules)
 $ErrorActionPreference = 'Stop'
+foreach ($module in @('NetAdapter', 'NetTCPIP', 'NetSecurity', 'DnsClient', 'Appx')) {
+    Import-Module -Name (Join-Path $SystemModules "$module/$module.psd1") -ErrorAction Stop
+}
 $ruleGroup = 'RbxGuard-963bb934'
 $gamePattern = '^(RobloxPlayer(Beta|Launcher|Installer)?|RobloxStudio(Beta|LauncherBeta|Installer)?|RobloxCrashHandler|Roblox|Windows10Universal)\.exe$'
 $script:signature = $null

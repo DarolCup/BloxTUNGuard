@@ -20,9 +20,14 @@ internal sealed class StatusWindow : Form {
     private readonly TableLayoutPanel vpnBlock = Column(2, new Padding(12, 10, 12, 10));
     private readonly PictureBox shield = new PictureBox { Size = new Size(46, 46), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 0, 10, 0) };
     private readonly ToolTip hint = new ToolTip();
+    private readonly CheckBox startup = new CheckBox { Text = "Запускать при входе в Windows", AutoSize = true, Margin = new Padding(0, 7, 0, 0) };
+    private readonly Label startupError = Copy("", Color.FromArgb(145, 43, 62), 10, false);
+    private bool syncingStartup;
+    private bool dark;
 
     internal Action TestRequested;
     internal Action HideRequested;
+    internal Action<bool> StartupRequested;
 
     internal StatusWindow() {
         Text = "BloxTUNGuard";
@@ -46,7 +51,7 @@ internal sealed class StatusWindow : Form {
 
         var status = Column(1, new Padding(14, 11, 14, 11));
         status.Margin = new Padding(0, 0, 0, 12);
-        status.BackColor = Color.White;
+        status.Tag = "panel";
         heading.MinimumSize = new Size(408, 0);
         status.Controls.Add(heading);
         status.Controls.Add(detail);
@@ -57,7 +62,7 @@ internal sealed class StatusWindow : Form {
         lastBlock.Visible = false;
 
         vpnBlock.Margin = new Padding(0, 0, 0, 12);
-        vpnBlock.BackColor = Color.FromArgb(227, 236, 250);
+        vpnBlock.Tag = "tinted";
         vpnBlock.Controls.Add(vpnHint, 0, 0);
         vpnBlock.SetColumnSpan(vpnHint, 2);
         vpnBlock.Controls.Add(vpnList, 0, 1);
@@ -101,7 +106,44 @@ internal sealed class StatusWindow : Form {
         };
         hint.SetToolTip(settings, "Открой «Другие значки в системном трее» и включи BloxTUNGuard.");
         content.Controls.Add(settings);
+
+        var preferences = Column(2, new Padding(14, 10, 14, 10));
+        preferences.Dock = DockStyle.Fill;
+        preferences.Tag = "panel";
+        preferences.Margin = new Padding(0, 14, 0, 0);
+        preferences.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        var themeLabel = Copy("Тема", Ink, 10, true);
+        themeLabel.Margin = new Padding(0, 3, 10, 0);
+        preferences.Controls.Add(themeLabel, 0, 0);
+        var themes = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        var lightOption = new RadioButton { Text = "Светлая", AutoSize = true };
+        var darkOption = new RadioButton { Text = "Тёмная", AutoSize = true };
+        themes.Controls.Add(lightOption);
+        themes.Controls.Add(darkOption);
+        dark = Preferences.Dark;
+        darkOption.Checked = dark;
+        lightOption.Checked = !dark;
+        darkOption.CheckedChanged += delegate {
+            dark = darkOption.Checked;
+            Preferences.Dark = dark;
+            WindowTheme.Apply(this, dark);
+        };
+        preferences.Controls.Add(themes, 1, 0);
+
+        startup.Checked = Preferences.StartWithWindows;
+        startup.Enabled = false;
+        startup.CheckedChanged += delegate {
+            if (!syncingStartup && StartupRequested != null) StartupRequested(startup.Checked);
+        };
+        preferences.Controls.Add(startup, 0, 1);
+        preferences.SetColumnSpan(startup, 2);
+        preferences.Controls.Add(startupError, 0, 2);
+        preferences.SetColumnSpan(startupError, 2);
+        startupError.Visible = false;
+        content.Controls.Add(preferences);
         Controls.Add(content);
+        WindowTheme.Apply(this, dark);
     }
 
     private static TableLayoutPanel Column(int count, Padding padding) {
@@ -113,6 +155,7 @@ internal sealed class StatusWindow : Form {
     private static Label Copy(string text, Color color, int size, bool bold) {
         return new Label {
             Text = text, AutoSize = true, ForeColor = color, MaximumSize = new Size(435, 0),
+            Tag = color == Ink ? null : color == Muted ? "muted" : "alert",
             Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular),
             Margin = new Padding(0, 2, 0, 4)
         };
@@ -120,13 +163,24 @@ internal sealed class StatusWindow : Form {
 
     private static Button ActionButton(string text, bool primary) {
         var button = new Button { Text = text, AutoSize = true, Padding = new Padding(9, 4, 9, 4) };
-        if (primary) {
-            button.FlatStyle = FlatStyle.Flat;
-            button.BackColor = Brand;
-            button.ForeColor = Color.White;
-            button.FlatAppearance.BorderSize = 0;
-        }
+        button.FlatStyle = FlatStyle.Flat;
+        if (primary) button.Tag = "primary";
         return button;
+    }
+
+    internal void SetStartup(bool isEnabled, bool busy, string error) {
+        syncingStartup = true;
+        try {
+            startup.Checked = isEnabled;
+            startup.Enabled = !busy;
+            startupError.Text = error ?? "";
+            startupError.Visible = error != null;
+        } finally { syncingStartup = false; }
+    }
+
+    protected override void OnHandleCreated(EventArgs args) {
+        base.OnHandleCreated(args);
+        WindowTheme.SetTitleBar(Handle, dark);
     }
 
     internal void SetClients(VpnClient[] clients) {
